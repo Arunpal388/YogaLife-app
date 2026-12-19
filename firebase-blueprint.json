@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated YogaLife user profile and personalized wellness preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "displayName": { "type": "string", "description": "User full or preferred name" },
+        "email": { "type": "string", "description": "User email address" },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL" },
+        "experienceLevel": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+        "dailyMinutesGoal": { "type": "integer", "description": "Daily yoga duration goal in minutes" },
+        "preferredTime": { "type": "string", "enum": ["MORNING", "AFTERNOON", "EVENING", "BEDTIME"] },
+        "wellnessGoals": { "type": "array", "description": "Selected wellness goal identifiers (max 8)" },
+        "preferredLanguage": { "type": "string", "description": "ISO language code among 12 supported languages" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether onboarding preferences were completed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "experienceLevel", "dailyMinutesGoal", "preferredTime", "wellnessGoals", "preferredLanguage", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "ProgressLog": {
+      "title": "ProgressLog",
+      "description": "Completed yoga, asana, meditation, pranayama, timer, or challenge practice record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "itemId": { "type": "string", "description": "Identifier of completed session or activity" },
+        "itemTitle": { "type": "string", "description": "Title of completed session or activity" },
+        "itemType": { "type": "string", "enum": ["YOGA", "ASANA", "MEDITATION", "PRANAYAMA", "TIMER", "CHALLENGE"] },
+        "durationMinutes": { "type": "integer", "description": "Duration practiced in minutes" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD local date key for streak and chart tracking" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "itemId", "itemTitle", "itemType", "durationMinutes", "dateKey", "createdAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Bookmarked yoga session, asana, meditation, pranayama, or wellness article",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "itemId": { "type": "string", "description": "Target item identifier" },
+        "itemType": { "type": "string", "enum": ["YOGA", "ASANA", "MEDITATION", "PRANAYAMA", "ARTICLE"] },
+        "title": { "type": "string", "description": "Display title of favorite item" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "itemId", "itemType", "title", "createdAt"]
+    },
+    "ChallengeProgress": {
+      "title": "ChallengeProgress",
+      "description": "User progress tracking for structured 7-day, 21-day, 30-day, and daily yoga plans",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "challengeId": { "type": "string", "description": "Plan or challenge ID" },
+        "completedDays": { "type": "array", "description": "List of completed day numbers" },
+        "currentDay": { "type": "integer", "description": "Next active day number" },
+        "completed": { "type": "boolean", "description": "Whether all days in the plan are completed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "challengeId", "completedDays", "currentDay", "completed", "createdAt", "updatedAt"]
+    },
+    "PracticeReminder": {
+      "title": "PracticeReminder",
+      "description": "User-configured daily yoga, meditation, challenge, or hydration reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Reminder label" },
+        "reminderType": { "type": "string", "enum": ["YOGA", "MEDITATION", "CHALLENGE", "HYDRATION"] },
+        "hour": { "type": "integer", "description": "Hour of day 0-23" },
+        "minute": { "type": "integer", "description": "Minute of hour 0-59" },
+        "enabled": { "type": "boolean", "description": "Whether reminder is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "reminderType", "hour", "minute", "enabled", "createdAt", "updatedAt"]
+    },
+    "ManagedContent": {
+      "title": "ManagedContent",
+      "description": "Admin-managed yoga sessions, poses, meditation, challenges, categories, and wellness articles",
+      "type": "object",
+      "properties": {
+        "contentType": { "type": "string", "enum": ["YOGA_SESSION", "ASANA", "MEDITATION", "CHALLENGE", "ARTICLE", "CATEGORY"] },
+        "title": { "type": "string", "description": "Content title" },
+        "subtitle": { "type": "string", "description": "Short subtitle or Sanskrit/Hindi name" },
+        "category": { "type": "string", "description": "Category name" },
+        "difficulty": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+        "durationMinutes": { "type": "integer", "description": "Recommended duration in minutes" },
+        "description": { "type": "string", "description": "Detailed description or article body" },
+        "steps": { "type": "array", "description": "Ordered practice steps" },
+        "benefits": { "type": "array", "description": "Key wellness benefits" },
+        "precautions": { "type": "array", "description": "Safety precautions" },
+        "imageUrl": { "type": "string", "description": "Optional remote image URL" },
+        "videoUrl": { "type": "string", "description": "Optional demonstration video URL" },
+        "published": { "type": "boolean", "description": "Visibility status for app users" },
+        "authorId": { "type": "string", "description": "Admin UID who created this entry" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["contentType", "title", "category", "difficulty", "durationMinutes", "description", "steps", "benefits", "precautions", "published", "authorId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences scoped to authenticated userId"
+    },
+    "/users/{userId}/progress/{logId}": {
+      "schema": { "$ref": "#/entities/ProgressLog" },
+      "description": "Completed practice logs for streaks, analytics, and history"
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "User saved favorite yoga sessions, poses, meditations, and articles"
+    },
+    "/users/{userId}/challengeProgress/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeProgress" },
+      "description": "Completion progress per structured yoga challenge or plan"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/PracticeReminder" },
+      "description": "User daily reminder schedules"
+    },
+    "/managedContent/{contentId}": {
+      "schema": { "$ref": "#/entities/ManagedContent" },
+      "description": "Admin-managed yoga, asana, meditation, challenge, and wellness catalog items"
+    }
+  }
+}

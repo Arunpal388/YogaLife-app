@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'palarun194811@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.experienceLevel in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] &&
+        data.dailyMinutesGoal is int && data.dailyMinutesGoal >= 5 && data.dailyMinutesGoal <= 120 &&
+        data.preferredTime in ['MORNING', 'AFTERNOON', 'EVENING', 'BEDTIME'] &&
+        data.wellnessGoals is list && data.wellnessGoals.size() <= 8 &&
+        (data.wellnessGoals.size() == 0 || data.wellnessGoals[0] is string) &&
+        data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 5 &&
+        data.onboardingCompleted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProgressLog(data, userId) {
+      return data.userId == userId &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 120 &&
+        data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+        data.itemType in ['YOGA', 'ASANA', 'MEDITATION', 'PRANAYAMA', 'TIMER', 'CHALLENGE'] &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidFavoriteItem(data, userId) {
+      return data.userId == userId &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 120 &&
+        data.itemType in ['YOGA', 'ASANA', 'MEDITATION', 'PRANAYAMA', 'ARTICLE'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidChallengeProgress(data, userId) {
+      return data.userId == userId &&
+        data.challengeId is string && data.challengeId.size() >= 1 && data.challengeId.size() <= 120 &&
+        data.completedDays is list && data.completedDays.size() <= 35 &&
+        (data.completedDays.size() == 0 || data.completedDays[0] is int) &&
+        data.currentDay is int && data.currentDay >= 1 && data.currentDay <= 35 &&
+        data.completed is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPracticeReminder(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.reminderType in ['YOGA', 'MEDITATION', 'CHALLENGE', 'HYDRATION'] &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+        data.enabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidManagedContent(data) {
+      return data.contentType in ['YOGA_SESSION', 'ASANA', 'MEDITATION', 'CHALLENGE', 'ARTICLE', 'CATEGORY'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        (!('subtitle' in data) || data.subtitle == null || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.difficulty in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.steps is list && data.steps.size() <= 20 &&
+        (data.steps.size() == 0 || data.steps[0] is string) &&
+        data.benefits is list && data.benefits.size() <= 15 &&
+        (data.benefits.size() == 0 || data.benefits[0] is string) &&
+        data.precautions is list && data.precautions.size() <= 15 &&
+        (data.precautions.size() == 0 || data.precautions[0] is string) &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('videoUrl' in data) || data.videoUrl == null || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+        data.published is bool &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Admin registry (read own doc only; writes managed exclusively via Console/Admin SDK)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Private User Profile & Subcollections
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'experienceLevel', 'dailyMinutesGoal',
+          'preferredTime', 'wellnessGoals', 'preferredLanguage',
+          'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'experienceLevel',
+          'dailyMinutesGoal', 'preferredTime', 'wellnessGoals',
+          'preferredLanguage', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'experienceLevel',
+          'dailyMinutesGoal', 'preferredTime', 'wellnessGoals',
+          'preferredLanguage', 'onboardingCompleted', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      match /progress/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'userId', 'itemId', 'itemTitle', 'itemType',
+            'durationMinutes', 'dateKey', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'itemId', 'itemTitle', 'itemType',
+            'durationMinutes', 'dateKey', 'createdAt'
+          ]) &&
+          isValidProgressLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      match /favorites/{favoriteId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(favoriteId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['userId', 'itemId', 'itemType', 'title', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'itemId', 'itemType', 'title', 'createdAt']) &&
+          isValidFavoriteItem(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+      }
+
+      match /challengeProgress/{challengeId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(challengeId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(challengeId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'userId', 'challengeId', 'completedDays', 'currentDay',
+            'completed', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'challengeId', 'completedDays', 'currentDay',
+            'completed', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidChallengeProgress(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(challengeId) &&
+          isOwner(userId) &&
+          isValidChallengeProgress(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().challengeId == existing().challengeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedDays', 'currentDay', 'completed', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(challengeId) && isOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(reminderId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'reminderType', 'hour', 'minute',
+            'enabled', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'reminderType', 'hour', 'minute',
+            'enabled', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPracticeReminder(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(reminderId) &&
+          isOwner(userId) &&
+          isValidPracticeReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'reminderType', 'hour', 'minute', 'enabled', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+      }
+    }
+
+    // Role-protected Admin Managed Content
+    match /managedContent/{contentId} {
+      allow get: if isSignedIn() && isValidId(contentId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(contentId) &&
+        isValidManagedContent(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'contentType', 'title', 'category', 'difficulty', 'durationMinutes',
+          'description', 'steps', 'benefits', 'precautions', 'published',
+          'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'contentType', 'title', 'subtitle', 'category', 'difficulty',
+          'durationMinutes', 'description', 'steps', 'benefits', 'precautions',
+          'imageUrl', 'videoUrl', 'published', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(contentId) &&
+        isValidManagedContent(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'contentType', 'title', 'subtitle', 'category', 'difficulty',
+          'durationMinutes', 'description', 'steps', 'benefits', 'precautions',
+          'imageUrl', 'videoUrl', 'published', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(contentId) && isAdmin();
+    }
+  }
+}
